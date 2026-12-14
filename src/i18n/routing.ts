@@ -4,10 +4,13 @@ export const routing = defineRouting({
   locales: ["en", "ar"],
   defaultLocale: "en",
   localePrefix: "always",
-  localeCookie: {
-    name: "SIP_LOCALE",
-    maxAge: 60 * 60 * 24 * 365,
-  },
 });
 
-export type AppLocale = (typeof routing.locales)[number];
+export type Locale = (typeof routing.locales)[number];
+
+export function isLocale(value: string): value is Locale {
+  return routing.locales.some((locale) => locale === value);
+}
+
+/** Alias used by the public website code. */
+export type AppLocale = Locale;

@@ -3,39 +3,48 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-function supabaseHostname() {
+/**
+ * Hosts allowed to call Server Actions besides the app's own host.
+ * Needed when the app runs behind a proxy, load balancer or custom domain that does not
+ * forward the public host: Next.js then rejects every save with a 500 ("Invalid Server
+ * Actions request"). Set SERVER_ACTIONS_ALLOWED_ORIGINS (comma-separated, e.g.
+ * "sipqa.com,www.sipqa.com") before building; the host of NEXT_PUBLIC_SITE_URL is added too.
+ */
+function allowedOrigins() {
+  const hosts = (process.env.SERVER_ACTIONS_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((entry) => entry.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""))
+    .filter(Boolean);
   try {
-    return process.env.NEXT_PUBLIC_SUPABASE_URL
-      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-      : "";
+    if (process.env.NEXT_PUBLIC_SITE_URL) hosts.push(new URL(process.env.NEXT_PUBLIC_SITE_URL).host);
   } catch {
-    return "";
+    // ignore a malformed NEXT_PUBLIC_SITE_URL
   }
+  return [...new Set(hosts)];
 }
 
-const supabaseHost = supabaseHostname();
-
 const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  serverExternalPackages: ["firebase-admin"],
   experimental: {
     serverActions: {
-      bodySizeLimit: "100mb",
+      allowedOrigins: allowedOrigins(),
     },
   },
-  images: {
-    formats: ["image/avif", "image/webp"],
-    remotePatterns: [
-      ...(supabaseHost
-        ? [
-            {
-              protocol: "https" as const,
-              hostname: supabaseHost,
-              pathname: "/storage/v1/object/public/**",
-            },
-          ]
-        : []),
-      { protocol: "https", hostname: "**.supabase.co", pathname: "/storage/v1/object/public/**" },
-      { protocol: "https", hostname: "**.supabase.in", pathname: "/storage/v1/object/public/**" },
-    ],
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+  async redirects() {
+    return [
+      { source: "/dashboard", destination: "/en/overview", permanent: false },
+      { source: "/users", destination: "/en/users", permanent: false },
+    ];
   },
 };
 

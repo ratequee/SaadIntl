@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import type { MetadataRoute } from "next";
-import { getArticles, getDocuments, getProjects } from "@/lib/cms";
-import { siteUrl } from "@/lib/utils";
+import { getArticles, getDocuments, getProjects } from "@/lib/site/cms";
+import { siteUrl } from "@/lib/site/utils";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
   const [projects, articles, documents] = await Promise.all([getProjects(), getArticles(), getDocuments()]);
   const locales = ["en", "ar"] as const;
   const staticPaths = ["", "/about", "/projects", "/articles", "/documents", "/contact"];
