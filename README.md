@@ -51,9 +51,14 @@ npx firebase-tools deploy --only firestore:rules,storage --project <firebase-pro
 
 ## Environment
 
-See `env.example` for every variable and where to find it. Quotation, contract and receipt
-letterheads use the `NEXT_PUBLIC_COMPANY_*` values; set the commercial registration number, office
-address and signatory before issuing documents.
+See `env.example` for every variable and where to find it.
+
+## Company details on documents
+
+Quotations, contracts and receipt vouchers print the company details saved in
+**Settings > Company details** (Super Admin only; stored in `settings/company`). Until they are
+saved, the name, phone, email and website shown on the public site are used; set the commercial
+registration number, address, office and authorized signatory there before issuing documents.
 
 ## Design
 

@@ -3,17 +3,22 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { AppShell } from "@/components/app-shell";
+import { BrandLogo } from "@/components/brand-logo";
+import { useCompany, useLetterhead } from "@/components/company-provider";
 import { ArchitectureContract, ArchitectureQuotation } from "@/components/architecture-document";
 import { Icon } from "@/components/icon";
 import { useOffers } from "@/components/use-offers";
 import { Link } from "@/i18n/navigation";
 import { contractTerms } from "@/lib/contract-terms";
 import { boqPlace, boqSections, boqUnitLabel } from "@/lib/boq";
-import { isDesignKind, letterhead, lineAmount, lineQty, offerTotals, paymentAmounts, roomTitle, totalArea, workTitle, type Offer, type OfferKind } from "@/lib/offers";
+import { isDesignKind, lineAmount, lineQty, offerTotals, paymentAmounts, roomTitle, totalArea, workTitle, type Offer, type OfferKind } from "@/lib/offers";
 
 export function OfferDocument({ offerId, doc, autoPrint = false }: { offerId: string; doc: "quotation" | "contract"; autoPrint?: boolean }) {
   const t = useTranslations();
-  const { offers, ready, canView } = useOffers();
+  const { offers, ready: offersReady, canView } = useOffers();
+  const { ready: companyReady } = useCompany();
+  // Documents wait for the company details (Settings > Company details) so they never print without them
+  const ready = offersReady && companyReady;
   const offer = offers.find((item) => item.id === offerId);
 
   useEffect(() => {
@@ -26,10 +31,10 @@ export function OfferDocument({ offerId, doc, autoPrint = false }: { offerId: st
   }, [doc, offer]);
 
   useEffect(() => {
-    if (!autoPrint || !offer) return;
+    if (!autoPrint || !offer || !companyReady) return;
     const timer = window.setTimeout(() => window.print(), 300);
     return () => window.clearTimeout(timer);
-  }, [autoPrint, offer]);
+  }, [autoPrint, offer, companyReady]);
 
   if (!canView && ready) return <AppShell title={t("nav.offers")}><p className="muted">{t("off.forbidden")}</p></AppShell>;
   if (!ready) return <AppShell title={t("nav.offers")}><p className="muted">{t("common.loading")}</p></AppShell>;
@@ -71,12 +76,11 @@ export function OfferDocument({ offerId, doc, autoPrint = false }: { offerId: st
 }
 
 function Rail() {
+  const letterhead = useLetterhead();
   return (
     <aside className="sheet-rail">
-      <svg className="sheet-mark" viewBox="26 3 252 366" width="68" height="98" aria-hidden="true">
-        <path fillRule="evenodd" d="M26 282L26 196L72 196L72 329L62 340L62 205L36 206L36 242L57 242L57 251L36 252L35 359L268 359L268 32L276 23L278 23L278 369L26 369ZM81 310L81 280L82 280L91 286L91 331L118 331L118 282L81 256L81 196L128 196L128 253L126 252L118 246L118 205L91 205L91 251L128 277L128 341L81 341ZM207 340L206 340L206 280L207 280L216 287L216 331L243 331L243 282L206 256L206 196L253 196L253 253L243 245L242 206L216 206L216 251L252 277L253 341L207 341ZM151 268L151 196L197 196L197 339L188 331L188 206L161 205L161 242L182 242L182 251L161 251L161 330L151 340ZM26 132L26 78L34 67L35 176L70 176L70 77L79 66L79 176L94 176L94 75L104 66L104 176L118 176L118 76L128 66L128 186L26 186ZM151 104L151 23L152 23L161 35L161 176L193 176L193 78L202 66L203 176L217 176L217 76L227 66L227 176L242 176L242 76L252 66L252 186L151 186ZM269 18L269 10L277 3L277 7L271 12L271 18L272 18L278 13L278 16L268 25Z" />
-      </svg>
-      <small>EXECUTION</small>
+      <BrandLogo className="sheet-mark" title={letterhead.company} />
+      <small>{letterhead.brand.split(" ")[0]}</small>
     </aside>
   );
 }
@@ -103,11 +107,13 @@ function DocHead({ offer, enTitle, arTitle }: { offer: Offer; enTitle: string; a
 }
 
 function Foot({ offer }: { offer: Offer }) {
+  const letterhead = useLetterhead();
   const year = offer.issuedOn.slice(0, 4) || new Date().getFullYear();
   return <footer className="sheet-foot"><span>@{year} | {letterhead.brand} | {letterhead.web}</span></footer>;
 }
 
 function QuotationSheets({ offer }: { offer: Offer }) {
+  const letterhead = useLetterhead();
   const totals = offerTotals(offer.lines, offer.discount);
   const due = paymentAmounts(totals.total, offer.payments);
   const { en: title, ar: titleAr } = docTitles[offer.kind].quotation;
@@ -173,6 +179,7 @@ function QuotationSheets({ offer }: { offer: Offer }) {
  * total after discount; then the duration of work and the payment schedule.
  */
 function BoqSheets({ offer }: { offer: Offer }) {
+  const letterhead = useLetterhead();
   const totals = offerTotals(offer.lines, offer.discount);
   const due = paymentAmounts(totals.total, offer.payments);
   const byId = new Map(offer.lines.filter((line) => line.trade === "boq").map((line) => [line.priceId, line]));
@@ -322,6 +329,7 @@ function monthsAr(months: number) {
 }
 
 function ContractSheets({ offer }: { offer: Offer }) {
+  const letterhead = useLetterhead();
   const totals = offerTotals(offer.lines, offer.discount);
   const due = paymentAmounts(totals.total, offer.payments);
   const { en: title, ar: titleAr } = docTitles[offer.kind].contract;
@@ -342,7 +350,7 @@ function ContractSheets({ offer }: { offer: Offer }) {
           <p>{[letterhead.addressEn, letterhead.cityEn, letterhead.officeEn].filter(Boolean).join(" · ")}</p>
           <p className="sheet-ar">{[`العنوان | ${letterhead.addressAr}`, `المدينة | ${letterhead.cityAr}`, letterhead.officeAr && `مكتب | ${letterhead.officeAr}`].filter(Boolean).join(" · ")}</p>
           <p className="sheet-ar">{[letterhead.representativeAr && `ممثل الشركة | ${letterhead.representativeAr}`, letterhead.representativeRoleAr].filter(Boolean).join(" · ")}</p>
-          <p>{letterhead.representativeRoleEn}</p>
+          <p>{[letterhead.representativeEn, letterhead.representativeRoleEn].filter(Boolean).join(" · ")}</p>
         </section>
         <section className="doc-party">
           <SectionTitle en="Second party" ar="الطرف الثاني" />

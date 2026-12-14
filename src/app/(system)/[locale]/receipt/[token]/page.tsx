@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ReceiptFit } from "@/components/receipt-fit";
 import { ReceiptPrintButton } from "@/components/receipt-print-button";
 import { ReceiptVoucher } from "@/components/receipt-voucher";
+import { readCompanyDetails } from "@/server/company-store";
 import { receiptByShareToken } from "@/server/receipt-share";
 
 /*
@@ -25,7 +26,7 @@ export default async function SharedReceiptPage({ params }: { params: Promise<{ 
   // Read per request: a receipt's link can be reset at any time
   await connection();
   const t = await getTranslations({ locale, namespace: "rcpt" });
-  const shared = await receiptByShareToken(token);
+  const [shared, company] = await Promise.all([receiptByShareToken(token), readCompanyDetails()]);
 
   if (!shared) {
     return (
@@ -48,7 +49,7 @@ export default async function SharedReceiptPage({ params }: { params: Promise<{ 
         <ReceiptPrintButton label={t("download")} />
       </div>
       <ReceiptFit>
-        <ReceiptVoucher receipt={shared.receipt} invoiceNumber={shared.invoiceNumber} />
+        <ReceiptVoucher receipt={shared.receipt} company={company} invoiceNumber={shared.invoiceNumber} />
       </ReceiptFit>
     </main>
   );

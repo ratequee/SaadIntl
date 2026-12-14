@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AppShell } from "@/components/app-shell";
+import { CompanyCard } from "@/components/company-card";
 import { MailboxCard } from "@/components/mailbox-card";
 import { useAuth } from "@/components/auth-provider";
 import { Icon } from "@/components/icon";
@@ -47,6 +48,7 @@ export function SettingsScreen() {
   const [mobile, setMobile] = useState("");
   const [employeeId, setEmployeeId] = useState("");
   const [toast, setToast] = useState(false);
+  const [companyToast, setCompanyToast] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -180,6 +182,12 @@ export function SettingsScreen() {
               <Field label={t("reg.empId")} value={employeeId} onChange={(value) => edit({ employeeId: value })} />
             </div>
           </div>
+          <CompanyCard
+            onSaved={() => {
+              setCompanyToast(true);
+              window.setTimeout(() => setCompanyToast(false), 3000);
+            }}
+          />
         </div>
         <div className="stack">
           <div className="card stack stack--sm">
@@ -213,6 +221,7 @@ export function SettingsScreen() {
         </div>
       </div>
       <Toast open={toast} title={t("set.savedT")} detail={t("set.savedS")} />
+      <Toast open={companyToast} title={t("co.savedT")} detail={t("co.savedS")} />
     </AppShell>
   );
 }

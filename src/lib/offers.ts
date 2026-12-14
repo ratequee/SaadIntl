@@ -1,4 +1,3 @@
-import { company, localPhone } from "@/lib/company";
 import { boqPlace, boqRows, boqSectionName, boqWorkName } from "@/lib/boq";
 
 export const offerStatuses = ["draft", "sent", "accepted", "rejected", "expired"] as const;
@@ -88,25 +87,6 @@ export function withDesignRates(kind: OfferKind, lines: OfferLine[]): OfferLine[
   return rows.map((line) => ({ ...line, rate }));
 }
 
-/** Letterhead of the quotation and contract documents (values from lib/company.ts). */
-export const letterhead = {
-  brand: company.brand,
-  company: company.nameEn,
-  companyAr: company.nameAr,
-  web: company.web,
-  email: company.email,
-  cr: company.cr,
-  mobile: localPhone(company.phone),
-  addressEn: company.addressEn,
-  addressAr: company.addressAr,
-  cityEn: company.cityEn,
-  cityAr: company.cityAr,
-  officeEn: company.officeEn,
-  officeAr: company.officeAr,
-  representativeAr: company.representativeAr,
-  representativeRoleEn: company.representativeRoleEn,
-  representativeRoleAr: company.representativeRoleAr,
-};
 
 export type PriceItem = {
   id: string;

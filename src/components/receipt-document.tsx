@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
+import { useCompany } from "@/components/company-provider";
 import { Icon } from "@/components/icon";
 import { ReceiptFit } from "@/components/receipt-fit";
 import { ReceiptVoucher } from "@/components/receipt-voucher";
@@ -17,7 +18,10 @@ export function ReceiptDocument({ receiptId, autoPrint = false }: { receiptId: s
   const t = useTranslations();
   const locale = useLocale();
   const { getToken } = useAuth();
-  const { receipts, invoices, ready, canView, canManage } = useAccounting();
+  const { receipts, invoices, ready: accountsReady, canView, canManage } = useAccounting();
+  const { company, ready: companyReady } = useCompany();
+  // The voucher waits for the company details (Settings > Company details)
+  const ready = accountsReady && companyReady;
   const receipt = receipts.find((item) => item.id === receiptId);
   const invoiceNumber = receipt?.invoiceId ? invoices.find((item) => item.id === receipt.invoiceId)?.number ?? "" : "";
   const [busy, setBusy] = useState(false);
@@ -34,10 +38,10 @@ export function ReceiptDocument({ receiptId, autoPrint = false }: { receiptId: s
   }, [receipt]);
 
   useEffect(() => {
-    if (!autoPrint || !receipt) return;
+    if (!autoPrint || !receipt || !companyReady) return;
     const timer = window.setTimeout(() => window.print(), 300);
     return () => window.clearTimeout(timer);
-  }, [autoPrint, receipt]);
+  }, [autoPrint, receipt, companyReady]);
 
   function notify(title: string, detail: string) {
     setToast({ title, detail });
@@ -114,7 +118,7 @@ export function ReceiptDocument({ receiptId, autoPrint = false }: { receiptId: s
         </div>
       </div>
       <ReceiptFit>
-        <ReceiptVoucher receipt={receipt} invoiceNumber={invoiceNumber} />
+        <ReceiptVoucher receipt={receipt} company={company} invoiceNumber={invoiceNumber} />
       </ReceiptFit>
       <Modal open={confirmRenew} title={t("rcpt.renewTitle")} onClose={() => setConfirmRenew(false)}>
         <div className="stack">
