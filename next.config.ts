@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   serverExternalPackages: ["firebase-admin"],
   experimental: {
+    // Set by the Next.js security upgrade (16.4.4 -> 16.5.1)
+    agentUpgrade: "security",
     serverActions: {
       allowedOrigins: allowedOrigins(),
     },
