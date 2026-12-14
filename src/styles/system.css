@@ -658,7 +658,7 @@ img, svg { display: block; max-width: 100%; }
 .sheet + .sheet { margin-top: 24px; }
 .sheet-rail { background: #f3f3f2; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px; }
 .sheet-rail small { letter-spacing: 0.18em; color: #8a8172; font-size: 10px; }
-.sheet-mark { width: 68px; height: 98px; fill: #12171c; stroke: none; }
+.sheet-mark { width: 68px; height: 68px; border-radius: 50%; }
 .row-menu { position: relative; display: inline-flex; justify-content: flex-end; }
 .row-menu__list {
   position: fixed; z-index: 30; min-width: 220px; padding: 6px;
@@ -713,7 +713,7 @@ img, svg { display: block; max-width: 100%; }
     print-color-adjust: exact;
   }
   .sheet-rail { background: #f3f3f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .sheet-mark { width: 68px; height: 98px; max-width: none; }
+  .sheet-mark { width: 68px; height: 68px; max-width: none; }
   .doc-bar, .doc-totals > div:nth-child(odd) { background: #f3f3f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .sheet + .sheet { break-before: page; margin-top: 0; }
   @page { size: A4; margin: 0; }

@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { AuthProvider } from "@/components/auth-provider";
+import { CompanyProvider } from "@/components/company-provider";
 import { PermissionsProvider } from "@/components/permissions-provider";
 import { DocumentLocale } from "@/components/document-locale";
 import { IconSprite } from "@/components/icon-sprite";
@@ -31,9 +32,11 @@ export default async function LocaleLayout({
     <NextIntlClientProvider locale={locale} messages={messages}>
       <AuthProvider>
         <PermissionsProvider>
-          <DocumentLocale />
-          <IconSprite />
-          {children}
+          <CompanyProvider>
+            <DocumentLocale />
+            <IconSprite />
+            {children}
+          </CompanyProvider>
         </PermissionsProvider>
       </AuthProvider>
     </NextIntlClientProvider>

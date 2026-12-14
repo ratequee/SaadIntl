@@ -7,8 +7,9 @@
  * Measurements are in points (pt), as in the PDFs. Styles: .adoc in src/styles/system.css.
  * Interior design offers use the same layout with interior wording (titles and contract scope).
  */
+import { useLetterhead } from "@/components/company-provider";
 import { contractTerms } from "@/lib/contract-terms";
-import { letterhead, offerTotals, paymentAmounts, totalArea, type Offer, type OfferPayment } from "@/lib/offers";
+import { offerTotals, paymentAmounts, totalArea, type Offer, type OfferPayment } from "@/lib/offers";
 
 type Variant = "quotation" | "contract";
 
@@ -33,6 +34,7 @@ function wording(offer: Offer) {
 // ---------------------------------------------------------------- shared pieces
 
 function Page({ variant, children, footer }: { variant: Variant; children: React.ReactNode; footer?: string }) {
+  const letterhead = useLetterhead();
   return (
     <article className={`adoc adoc--${variant}`}>
       <aside className="adoc-rail" aria-hidden="true">
@@ -170,6 +172,7 @@ function Payments({
 // ---------------------------------------------------------------- quotation (2 pages)
 
 export function ArchitectureQuotation({ offer }: { offer: Offer }) {
+  const letterhead = useLetterhead();
   const totals = offerTotals(offer.lines, offer.discount);
   const due = paymentAmounts(totals.total, offer.payments);
   const scopeRows = scopeRowsOf(offer);
@@ -279,6 +282,7 @@ export function ArchitectureQuotation({ offer }: { offer: Offer }) {
 // ---------------------------------------------------------------- contract (3 pages)
 
 export function ArchitectureContract({ offer }: { offer: Offer }) {
+  const letterhead = useLetterhead();
   const totals = offerTotals(offer.lines, offer.discount);
   const due = paymentAmounts(totals.total, offer.payments);
   const words = wording(offer);

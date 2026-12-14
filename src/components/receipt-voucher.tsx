@@ -6,23 +6,26 @@
  * Used in the system (accounting) and on the client's shared link.
  */
 import { BrandLogo } from "@/components/brand-logo";
-import { company } from "@/lib/company";
+import type { CompanyDetails } from "@/lib/company";
 import type { Receipt, ReceiptMethod } from "@/lib/accounting";
 import { amountWordsAr, amountWordsEn } from "@/lib/amount-words";
 
-export const voucherCompany = {
-  nameEn: "SAAD INTERNATIONAL PROJECTS",
-  suffixEn: "W.L.L.",
-  nameAr: company.nameAr,
-  addressAr: [company.officeAr, company.addressAr, company.cityAr].filter(Boolean).join("، "),
-  footer: [
-    [company.officeEn, company.addressEn !== company.cityEn.split(",")[0] ? company.addressEn : "", company.cityEn].filter(Boolean).join(", "),
-    `Tel / WhatsApp: ${company.phone}`,
-    company.email,
-    company.web,
-    company.cr ? `C.R. No. ${company.cr}` : "",
-  ].filter(Boolean),
-};
+/** Company lines on the voucher, from Settings > Company details. */
+function voucherCompany(company: CompanyDetails) {
+  return {
+    nameEn: company.nameEn.replace(/\s*W\.?L\.?L\.?$/i, ""),
+    suffixEn: /W\.?L\.?L\.?$/i.test(company.nameEn) ? "W.L.L." : "",
+    nameAr: company.nameAr,
+    addressAr: [company.officeAr, company.addressAr, company.cityAr].filter(Boolean).join("، "),
+    footer: [
+      [company.officeEn, company.addressEn, company.cityEn].filter(Boolean).join(", "),
+      company.phone ? `Tel / WhatsApp: ${company.phone}` : "",
+      company.email,
+      company.web,
+      company.cr ? `C.R. No. ${company.cr}` : "",
+    ].filter(Boolean),
+  };
+}
 
 const methods: { id: ReceiptMethod; en: string; ar: string }[] = [
   { id: "cash", en: "Cash", ar: "نقداً" },
@@ -53,7 +56,8 @@ function Line({ en, ar, valueEn, valueAr, small = false }: { en?: string; ar?: s
   );
 }
 
-export function ReceiptVoucher({ receipt, invoiceNumber = "" }: { receipt: Receipt; invoiceNumber?: string }) {
+export function ReceiptVoucher({ receipt, company, invoiceNumber = "" }: { receipt: Receipt; company: CompanyDetails; invoiceNumber?: string }) {
+  const details = voucherCompany(company);
   const projectEn = [receipt.projectEn && `Project: ${receipt.projectEn}`, invoiceNumber && `Invoice ${invoiceNumber}`].filter(Boolean).join(" · ");
   const projectAr = [receipt.projectAr && `المشروع: ${receipt.projectAr}`, invoiceNumber && `فاتورة ${invoiceNumber}`].filter(Boolean).join(" · ");
   return (
@@ -61,14 +65,14 @@ export function ReceiptVoucher({ receipt, invoiceNumber = "" }: { receipt: Recei
       <div className="rv-stripes" aria-hidden="true"><i /><i /><i /><i /><i /></div>
 
       <header className="rv-head">
-        <BrandLogo className="rv-logo" mark title={company.nameEn} />
+        <BrandLogo className="rv-logo" title={company.nameEn} />
         <div className="rv-company">
-          <b>{voucherCompany.nameEn}</b>
-          <small>{voucherCompany.suffixEn}</small>
+          <b>{details.nameEn}</b>
+          <small>{details.suffixEn}</small>
         </div>
         <div className="rv-company rv-company--ar" dir="rtl" lang="ar">
-          <b>{voucherCompany.nameAr}</b>
-          <small>{voucherCompany.addressAr}</small>
+          <b>{details.nameAr}</b>
+          <small>{details.addressAr}</small>
         </div>
       </header>
       <hr className="rv-rule" />
@@ -140,7 +144,7 @@ export function ReceiptVoucher({ receipt, invoiceNumber = "" }: { receipt: Recei
       </div>
 
       <footer className="rv-foot">
-        {voucherCompany.footer.map((item, index) => (
+        {details.footer.map((item, index) => (
           <span key={item}>{index > 0 ? <em aria-hidden="true">·</em> : null}{item}</span>
         ))}
       </footer>
