@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { addContactMessage } from "@/lib/cms";
-import { sendContactEmail } from "@/lib/email/send-contact";
-import { contactSchema } from "@/lib/validations";
+import { addContactMessage } from "@/lib/site/cms";
+import { sendContactEmail } from "@/lib/site/email/send-contact";
+import { contactSchema } from "@/lib/site/validations";
 
 const windowMs = 60 * 60 * 1000;
 const hits = new Map<string, number[]>();
@@ -35,17 +35,19 @@ export async function POST(request: Request) {
     locale: typeof body?.locale === "string" ? body.locale : "en",
   };
 
+  // Saved in the system (consultations) and emailed to the company inbox; either one is enough.
+  let stored = false;
+  try {
+    stored = await addContactMessage(payload);
+  } catch (error) {
+    console.error("Contact message store failed", error);
+  }
+
   try {
     await sendContactEmail(payload);
   } catch (error) {
     console.error("Contact email failed", error);
-    return NextResponse.json({ error: "email" }, { status: 502 });
-  }
-
-  try {
-    await addContactMessage(payload);
-  } catch (error) {
-    console.error("Contact message store failed", error);
+    if (!stored) return NextResponse.json({ error: "email" }, { status: 502 });
   }
 
   return NextResponse.json({ ok: true });

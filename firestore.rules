@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.role == "superAdmin"
+        || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && ownUser().role == "superAdmin"
+          && ownUser().status != "disabled"
+        )
+      );
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || readsAll("users"));
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lastActiveAt"])
+      );
+      allow delete: if false;
+    }
+
+    match /accessRequests/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || readsAll("users"));
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == "pending";
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /audit/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    function activeSignedIn() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && ownUser().status != "disabled";
+    }
+
+    function savedLevel(module) {
+      return !exists(/databases/$(database)/documents/settings/roleMatrix) ? ""
+        : !(get(/databases/$(database)/documents/settings/roleMatrix).data[ownUser().role] is map) ? ""
+        : !(get(/databases/$(database)/documents/settings/roleMatrix).data[ownUser().role][module] is string) ? ""
+        : get(/databases/$(database)/documents/settings/roleMatrix).data[ownUser().role][module];
+    }
+
+    function defaultLevel(role, module) {
+      return role == "hr" && module == "hr" ? "full"
+        : role == "hr" && (module == "documents" || module == "email") ? "own"
+        : role == "hr" && module == "payroll" ? "request"
+        : role == "engineer" && (module == "reports" || module == "offers") ? "full"
+        : role == "engineer" && (module == "hr" || module == "documents" || module == "email") ? "own"
+        : role == "accountant" && (module == "hr" || module == "reports" || module == "offers") ? "view"
+        : role == "accountant" && (module == "accounting" || module == "payroll") ? "full"
+        : role == "accountant" && (module == "documents" || module == "email") ? "own"
+        : role == "staff" && (module == "hr" || module == "documents" || module == "email") ? "own"
+        : role == "staff" && module == "payroll" ? "own"
+        : (role == "engineer" || role == "accountant") && module == "projects" ? "view"
+        : "none";
+    }
+
+    function level(module) {
+      return !activeSignedIn() ? "none"
+        : ownUser().role == "superAdmin" ? "full"
+        : savedLevel(module) != "" ? savedLevel(module)
+        : defaultLevel(ownUser().role, module);
+    }
+
+    function readsAll(module) {
+      return level(module) == "full" || level(module) == "view" || level(module) == "approve";
+    }
+
+    function readsOwn(module) {
+      return readsAll(module) || level(module) == "own" || level(module) == "request";
+    }
+
+    match /employees/{id} {
+      allow read: if readsAll("hr") || (readsOwn("hr") && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /leaveRequests/{id} {
+      allow read: if readsAll("hr") || (readsOwn("hr") && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /jobs/{id} {
+      allow read: if readsAll("hr");
+      allow write: if false;
+    }
+
+    match /applicants/{id} {
+      allow read: if readsAll("hr");
+      allow write: if false;
+    }
+
+    match /hrDocuments/{id} {
+      allow read: if readsAll("hr");
+      allow write: if false;
+    }
+
+    match /employeeFiles/{id} {
+      allow read: if readsAll("hr") || (readsOwn("hr") && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /attendanceMarks/{id} {
+      allow read: if readsAll("hr") || (readsOwn("hr") && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /attendanceReports/{id} {
+      allow read: if readsAll("hr");
+      allow write: if false;
+    }
+
+    match /projectReports/{id} {
+      allow read: if readsAll("reports") || (readsOwn("reports") && resource.data.createdBy == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Weekly project reports: built by the server, approved by a Super Admin through server actions
+    match /weeklyReports/{id} {
+      allow read: if readsAll("reports");
+      allow write: if false;
+    }
+
+    match /offers/{id} {
+      allow read: if readsAll("offers") || (readsOwn("offers") && resource.data.createdBy == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /libraryDocuments/{id} {
+      allow read: if readsAll("documents") || (readsOwn("documents") && resource.data.createdBy == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /reportFiles/{id} {
+      allow read: if readsAll("reports") || (readsOwn("reports") && resource.data.createdBy == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /invoices/{id} {
+      allow read: if readsAll("accounting");
+      allow write: if false;
+    }
+
+    match /bills/{id} {
+      allow read: if readsAll("accounting");
+      allow write: if false;
+    }
+
+    match /cheques/{id} {
+      allow read: if readsAll("accounting");
+      allow write: if false;
+    }
+
+    match /budgets/{id} {
+      allow read: if readsAll("accounting");
+      allow write: if false;
+    }
+
+    match /expenses/{id} {
+      allow read: if readsAll("accounting");
+      allow write: if false;
+    }
+
+    match /payrollRuns/{id} {
+      allow read: if readsAll("payroll");
+      allow write: if false;
+    }
+
+    // Projects (client details and budget are private; the website reads them server-side)
+    match /projects/{id} {
+      allow read: if readsAll("projects");
+      allow write: if false;
+    }
+
+    // Payment receipts (money received), managed through server actions
+    match /receipts/{id} {
+      allow read: if readsAll("accounting");
+      allow write: if false;
+    }
+
+    // Website content (blog posts, public documents): managed through server actions only
+    match /blogPosts/{id} {
+      allow read: if readsAll("website");
+      allow write: if false;
+    }
+
+    match /siteDocuments/{id} {
+      allow read: if readsAll("website");
+      allow write: if false;
+    }
+
+    // Website consultation requests: written only by the server (/api/consultations)
+    match /consultations/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /settings/{id} {
+      allow read: if (id == "roleMatrix" && activeSignedIn()) || isAdmin();
+      allow write: if false;
+    }
+  }
+}
